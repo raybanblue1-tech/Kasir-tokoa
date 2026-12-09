@@ -47,7 +47,7 @@ main{padding:10px;max-width:1200px;margin:auto}
 <div><div class="card"><div id="ctabs"></div><b>Keranjang</b><div id="cart"></div>
 <div class="row" style="margin-top:8px"><span>Total</span><span class="tot" id="tot">Rp0</span></div>
 <div class="btns" id="mt"><button data-m="tunai" class="p">Tunai</button><button data-m="qris">QRIS</button></div><div id="tn"><label class="mu">Uang diterima</label><input id="bayar" class="m" type="text" inputmode="numeric" placeholder="0">
-<div class="btns" id="qk"></div>
+<div class="btns" id="qk" style="flex-wrap:wrap"></div>
 <div class="row" style="margin-top:8px"><span>Kembalian</span><span class="kb" id="kem">Rp0</span></div></div>
 <div class="btns"><button class="d" id="clr">Kosongkan</button><button class="p" id="pay">Bayar</button></div><div class="btns"><button id="lastp">Cetak struk terakhir</button></div></div></div>
 </div></section>
@@ -166,7 +166,7 @@ function setQ(i,v){v=r3(parseFloat(String(v).replace(',','.')));if(!(v>0))cart.s
 function rCart(){rCt();cSave();$('#cart').innerHTML=cart.map((c,i)=>{const p=P(c.pid);return`<div class="row" style="margin:6px 0"><div style="flex:1"><b>${esc(p.nama)}</b><div class="mu">${rp(pr(c,p))}/${esc(c.u=='g'?p.gNama:p.eNama)}${bonus(c,p)?` <b style="color:var(--ac)">+${bonus(c,p)} gratis</b>`:''}</div></div>
 <button onclick="chg(${i},-1)">−</button><input type="number" inputmode="decimal" step="any" value="${c.q}" style="width:68px;text-align:center;padding:8px 4px" onchange="setQ(${i},this.value)"><button onclick="chg(${i},1)">+</button><b style="min-width:80px;text-align:right">${rp(c.q*pr(c,p))}</b></div>`}).join('')||'<p class="mu">Belum ada barang.</p>';
 const t=total();$('#tot').textContent=rp(t);
-$('#qk').innerHTML=`<button onclick="setB(${t})">Uang pas</button>`+[20000,50000,100000].map(n=>`<button onclick="setB(${n})">${n/1000}rb</button>`).join('');calc()}
+$('#qk').innerHTML=`<button onclick="setB(${t})" style="min-width:64px">Uang pas</button>`+[5000,10000,20000,50000,100000].map(n=>`<button onclick="setB(${n})" style="min-width:64px">${n/1000}rb</button>`).join('');calc()}
 function setB(n){$('#bayar').value=n;calc()}
 function calc(){const d=(+$('#bayar').value||0)-total();$('#kem').textContent=d>=0?rp(d):'Kurang '+rp(-d)}
 $('#bayar').oninput=calc;$('#clr').onclick=()=>{cart=[];$('#bayar').value='';rCart()};
