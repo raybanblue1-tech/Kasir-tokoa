@@ -20,6 +20,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 main{padding:10px;max-width:1200px;margin:auto}
 .tab{display:none}.tab.on{display:block}
 .g2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.g2>div{min-width:0}
 @media(max-width:760px){.g2{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -43,7 +44,7 @@ main{padding:10px;max-width:1200px;margin:auto}
 </header>
 <main>
 <section id="kasir" class="tab on"><div id="bb"></div><div id="rsb"></div><div id="tb"></div><div class="card" id="mk"></div><div class="g2">
-<div><div class="card"><div class="row"><input id="q" placeholder="Cari barang…" autocomplete="off"><button id="bcb" style="white-space:nowrap;flex-shrink:0">▦ Barcode</button><button id="ksb" style="white-space:nowrap;flex-shrink:0">✋ Kosong</button></div><div class="row" style="margin-top:8px"><select id="kc"></select><select id="so" style="max-width:46%"><option value="a">Urut A–Z</option><option value="t">Terlaris dulu</option></select></div><div id="pl" class="pg"></div></div></div>
+<div><div class="card"><div class="row"><input id="q" placeholder="Cari barang…" autocomplete="off"><button id="bcb" style="white-space:nowrap;flex-shrink:0">▦ Barcode</button><button id="ksb" style="white-space:nowrap;flex-shrink:0">✋ Kosong</button></div><div id="kch" style="display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px"></div><select id="kc" style="display:none"></select><div class="row" style="margin-top:6px;justify-content:flex-end"><select id="so" style="max-width:46%"><option value="a">Urut A–Z</option><option value="t">Terlaris dulu</option></select></div><div id="pl" class="pg"></div></div></div>
 <div><div class="card"><div id="ctabs"></div><b>Keranjang</b><div id="cart"></div>
 <div class="row" style="margin-top:8px"><span>Total</span><span class="tot" id="tot">Rp0</span></div>
 <div class="btns" id="mt"><button data-m="tunai" class="p">Tunai</button><button data-m="qris">QRIS</button></div><div id="tn"><label class="mu">Uang diterima</label><input id="bayar" class="m" type="text" inputmode="numeric" placeholder="0">
@@ -148,12 +149,14 @@ const t=S.t.find(x=>x.id==id);if(!t||t.void)return;
 t.items.forEach(i=>{const p=i.pid?P(i.pid):S.p.find(x=>x.nama==i.n);if(p){const f=i.s!=null?i.s/i.q:(i.u==p.gNama&&p.gIsi>0?p.gIsi:1);p.stok=r3(p.stok+f*r3(i.q-(i.r||0))+(i.b||0))}});
 t.void={at:Date.now(),alasan:(($('#al'+id)||{}).value||'').trim()};save();rAll();toast('Transaksi dibatalkan, stok dikembalikan')}
 /* KASIR */
-function rList(){const k=$('#kc'),cur=k.value;k.innerHTML='<option value="">Semua kategori</option>'+cats().map(c=>`<option ${c==cur?'selected':''}>${esc(c)}</option>`).join('');
+function rList(){const k=$('#kc'),cur=k.value;k.innerHTML='<option value="">Semua kategori</option><option value="__top"'+(cur=='__top'?' selected':'')+'>🔥 Terlaris</option>'+cats().map(c=>`<option ${c==cur?'selected':''}>${esc(c)}</option>`).join('');rKch(k.value);
 $('#kl').innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join('');
 const q=$('#q').value.toLowerCase(),c=k.value;
-const l=S.p.filter(p=>(!c||p.kat==c)&&p.nama.toLowerCase().includes(q)).sort($('#so').value=='t'?(a,b)=>((SM30[b.id]||{u:0}).u-(SM30[a.id]||{u:0}).u)||cmp(a,b):cmp);
-$('#pl').innerHTML=l.map(p=>`<div class="pc"><b>${esc(p.nama)}</b><span class="mu">Stok ${p.stok} ${esc(p.eNama)}</span><div>${rp(p.jual)}/${esc(p.eNama)}</div>${p.pN>0&&p.pM>0?`<div class="mu" style="color:var(--ac)">Beli ${p.pN} gratis ${p.pM}</div>`:''}${p.gIsi>0?`<div class="mu">${rp(p.gJual)}/${esc(p.gNama)}</div>`:''}
+const top=c=='__top'&&!q,l=top?S.p.map(p=>({p,u:(SM30[p.id]||{u:0}).u})).filter(x=>x.u>0).sort((a,b)=>b.u-a.u||cmp(a.p,b.p)).slice(0,30).map(x=>x.p):S.p.filter(p=>(!c||c=='__top'||p.kat==c)&&p.nama.toLowerCase().includes(q)).sort($('#so').value=='t'?(a,b)=>((SM30[b.id]||{u:0}).u-(SM30[a.id]||{u:0}).u)||cmp(a,b):cmp);
+$('#pl').innerHTML=(top&&!l.length?'<p class="mu">Belum ada data penjualan 30 hari terakhir. Pilih &quot;Semua&quot; dulu.</p>':'')||l.map(p=>`<div class="pc"><b>${esc(p.nama)}</b><span class="mu">Stok ${p.stok} ${esc(p.eNama)}</span><div>${rp(p.jual)}/${esc(p.eNama)}</div>${p.pN>0&&p.pM>0?`<div class="mu" style="color:var(--ac)">Beli ${p.pN} gratis ${p.pM}</div>`:''}${p.gIsi>0?`<div class="mu">${rp(p.gJual)}/${esc(p.gNama)}</div>`:''}
 <div class="btns"><button onclick="add(${p.id},'e')">+${esc(p.eNama)}</button>${p.gIsi>0?`<button onclick="add(${p.id},'g')">+${esc(p.gNama)}</button>`:''}</div></div>`).join('')||($('#q').value.trim()?'<p class="mu">Tidak ada barang.</p><button data-n="'+esc($('#q').value.trim())+'" onclick="kosAdd(this.dataset.n)">✋ Catat "'+esc($('#q').value.trim())+'" dicari tapi kosong</button>':'<p class="mu">Tidak ada barang.</p>')}
+function rKch(cur){const e=$('#kch'),old=e.scrollLeft;e.innerHTML=[['__top','🔥 Terlaris'],['','Semua']].concat(cats().map(c=>[c,c])).map(([v,t])=>`<button class="${v==cur?'p':''}" data-v="${esc(v)}" onclick="setKat(this.dataset.v)" style="flex:0 0 auto;white-space:nowrap;padding:8px 14px">${esc(t)}</button>`).join('');e.scrollLeft=old}
+function setKat(v){$('#kc').value=v;rList()}
 $('#q').oninput=rList;$('#kc').onchange=rList;
 const pr=(c,p)=>c.u=='g'?p.gJual:p.jual,total=()=>cart.reduce((s,c)=>s+c.q*pr(c,P(c.pid)),0);
 function add(pid,u){const it=cart.find(c=>c.pid==pid&&c.u==u);it?it.q++:cart.push({pid,u,q:1});rCart()}
